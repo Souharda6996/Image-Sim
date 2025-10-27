@@ -65,7 +65,7 @@
       const formData = new FormData();
       formData.append('imageA', fileA);
       formData.append('imageB', fileB);
-      const resp = await fetch('/api/compare', {
+      const resp = await fetch('http://127.0.0.1:5000/api/compare', {
         method: 'POST',
         body: formData
       });
