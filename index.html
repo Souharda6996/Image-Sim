@@ -11,6 +11,8 @@
     .card{background:white;box-shadow:0 2px 5px rgba(0,0,0,.1);padding:20px;margin:20px 0;border-radius:8px}
     input[type=file]{display:block;margin:10px 0}
     button{background:#4a90e2;border:none;color:white;padding:10px 20px;border-radius:4px;cursor:pointer}
+    .preview-container{display:flex;gap:20px;margin-top:10px}
+    .preview-img{max-width:200px;max-height:200px;object-fit:contain;border:1px solid #bbb;border-radius:8px;background:#fff}
   </style>
 </head>
 <body>
@@ -20,8 +22,13 @@
   <main>
     <div class="container">
       <div class="card">
-        <h2>Upload Image</h2>
-        <input type="file" id="imageInput" accept="image/*">
+        <h2>Upload Two Images</h2>
+        <input type="file" id="imageA" accept="image/*">
+        <input type="file" id="imageB" accept="image/*">
+        <div class="preview-container">
+          <img id="previewA" class="preview-img" style="display:none" />
+          <img id="previewB" class="preview-img" style="display:none" />
+        </div>
         <button onclick="compareImages()">Compare</button>
       </div>
       <div class="card" id="resultCard" style="display:none">
@@ -31,10 +38,48 @@
     </div>
   </main>
   <script>
-    function compareImages(){
-      // Placeholder for frontend logic
-      document.getElementById('resultCard').style.display='block';
-      document.getElementById('resultText').textContent='Similarity: Placeholder (backend to be implemented)';
+    function previewImage(inputId, imgId) {
+      const input = document.getElementById(inputId);
+      const img = document.getElementById(imgId);
+      input.onchange = function() {
+        const f = this.files[0];
+        if (f) {
+          img.src = URL.createObjectURL(f);
+          img.style.display = 'block';
+        } else {
+          img.style.display = 'none';
+          img.src = '';
+        }
+      }
+    }
+    previewImage('imageA', 'previewA');
+    previewImage('imageB', 'previewB');
+
+    async function compareImages() {
+      const fileA = document.getElementById('imageA').files[0];
+      const fileB = document.getElementById('imageB').files[0];
+      if (!fileA || !fileB) {
+        alert('Please select two images to compare!');
+        return;
+      }
+      const formData = new FormData();
+      formData.append('imageA', fileA);
+      formData.append('imageB', fileB);
+      const resp = await fetch('/api/compare', {
+        method: 'POST',
+        body: formData
+      });
+      let result = 'Error: Could not get similarity';
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.status === 'success') {
+          result = 'Similarity: ' + data.similarity + ' (' + data.description + ')';
+        } else {
+          result = 'Error: ' + data.message;
+        }
+      }
+      document.getElementById('resultCard').style.display = 'block';
+      document.getElementById('resultText').textContent = result;
     }
   </script>
 </body>
