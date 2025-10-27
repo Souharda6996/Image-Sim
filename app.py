@@ -1,23 +1,25 @@
 from flask import Flask, request, jsonify
+from flask_cors import CORS
 from PIL import Image
 import io
 
 app = Flask(__name__)
+CORS(app)
 
 def compute_histogram_similarity(img1, img2):
-    # Resize to same size, convert to RGB
     img1 = img1.resize((256, 256)).convert('RGB')
     img2 = img2.resize((256, 256)).convert('RGB')
     h1 = img1.histogram()
     h2 = img2.histogram()
-    # Use histogram intersection as similarity metric
     min_sum = sum(min(a, b) for a, b in zip(h1, h2))
     max_sum = sum(max(a, b) for a, b in zip(h1, h2))
     similarity = min_sum / max_sum if max_sum else 0.0
     return similarity
 
-@app.route('/api/compare', methods=['POST'])
+@app.route('/api/compare', methods=['POST', 'OPTIONS'])
 def compare():
+    if request.method == 'OPTIONS':
+        return ('', 204)
     if 'imageA' not in request.files or 'imageB' not in request.files:
         return jsonify({'status': 'error', 'message': 'Both images are required.'}), 400
     fileA = request.files['imageA']
